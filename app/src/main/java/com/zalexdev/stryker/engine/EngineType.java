@@ -12,10 +12,13 @@ public enum EngineType {
     public static final String PREF_KEY = "engine_type";
 
     public static EngineType active(Core core) {
-        if (core == null) return CHROOT;
+        // Rootless (QEMU) is the default engine for all entry points. Only an
+        // explicit, persisted CHROOT choice selects the legacy su path; absent
+        // any preference we boot the VM.
+        if (core == null) return ROOTLESS;
         String v = core.getString(PREF_KEY);
-        if (v != null && v.equals(ROOTLESS.name())) return ROOTLESS;
-        return CHROOT;
+        if (v != null && v.equals(CHROOT.name())) return CHROOT;
+        return ROOTLESS;
     }
 
     public static boolean isRootless(Core core) {
