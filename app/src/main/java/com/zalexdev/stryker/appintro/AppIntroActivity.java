@@ -15,6 +15,7 @@ import com.google.android.material.progressindicator.LinearProgressIndicator;
 import com.google.android.material.textview.MaterialTextView;
 import com.zalexdev.stryker.R;
 import com.zalexdev.stryker.appintro.slides.Slide1;
+import com.zalexdev.stryker.utils.Core;
 import com.zalexdev.stryker.appintro.slides.Slide2;
 import com.zalexdev.stryker.appintro.slides.Slide3;
 import com.zalexdev.stryker.appintro.slides.Slide6Final;
@@ -38,7 +39,7 @@ public class AppIntroActivity extends FragmentActivity {
     }
 
     private final List<Page> pages = new ArrayList<>(Arrays.asList(
-            Page.CONSENT, Page.ENGINE, Page.PERMS, Page.PCHECK, Page.INSTALL_CHROOT, Page.FINAL));
+            Page.CONSENT, Page.PERMS, Page.INSTALL_QEMU, Page.FINAL));
 
     private ViewPager2 mPager;
     private ScreenPagerAdapter pagerAdapter;
@@ -53,6 +54,12 @@ public class AppIntroActivity extends FragmentActivity {
         mPager = findViewById(R.id.view_pager);
         progress = findViewById(R.id.intro_progress);
         stepLabel = findViewById(R.id.intro_step);
+
+        // Rootless QEMU is the default engine: persist the choice up front so
+        // every downstream slide (Slide2 permissions, Qemu installer, terminal)
+        // sees core.isRootless() == true regardless of how the intro is entered.
+        Core coreForEngine = new Core(this);
+        EngineType.persist(coreForEngine, EngineType.ROOTLESS);
 
         mPager.setUserInputEnabled(false);
         mPager.setPageTransformer(new SlideFadeTransformer());
@@ -77,15 +84,9 @@ public class AppIntroActivity extends FragmentActivity {
     }
 
     public void applyEngineFlow(EngineType type) {
-        while (pages.size() > 2) pages.remove(pages.size() - 1);
-        pages.add(Page.PERMS);
-        if (type == EngineType.ROOTLESS) {
-            pages.add(Page.INSTALL_QEMU);
-        } else {
-            pages.add(Page.PCHECK);
-            pages.add(Page.INSTALL_CHROOT);
-        }
-        pages.add(Page.FINAL);
+        // Engine is forced to ROOTLESS up front; the page list is already laid
+        // out for the QEMU installer, so this is a no-op. Kept for API compat
+        // with SlideEngineSelect should anything still reference it.
         pagerAdapter.notifyDataSetChanged();
         bindProgress(mPager.getCurrentItem());
     }
